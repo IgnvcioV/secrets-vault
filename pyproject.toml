@@ -1,0 +1,110 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "secrets-vault"
+version = "0.1.0"
+description = "Self-hosted secrets manager with AES-256-GCM encryption, RBAC, audit log, and REST API + CLI."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "Ignacio Araya", email = "ignacio.aaraya.m@gmail.com" }
+]
+keywords = ["secrets", "vault", "encryption", "security", "cli", "api"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security :: Cryptography",
+    "Topic :: System :: Systems Administration",
+]
+dependencies = [
+    "fastapi>=0.110.0",
+    "uvicorn[standard]>=0.27.0",
+    "pydantic[email]>=2.6.0",
+    "pydantic-settings>=2.2.0",
+    "sqlalchemy>=2.0.27",
+    "alembic>=1.13.1",
+    "psycopg[binary]>=3.1.18",
+    "cryptography>=42.0.0",
+    "argon2-cffi>=23.1.0",
+    "python-jose[cryptography]>=3.3.0",
+    "bcrypt>=4.0.0",
+    "typer>=0.9.0",
+    "rich>=13.7.0",
+    "httpx>=0.27.0",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.5",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.12.0",
+    "ruff>=0.3.0",
+    "black>=24.2.0",
+    "mypy>=1.8.0",
+    "types-passlib",  # kept for any residual type refs
+    "freezegun>=1.4.0",
+]
+
+[project.scripts]
+vault = "secrets_vault.cli.main:app"
+
+[project.urls]
+Homepage = "https://github.com/iaraya/secrets-vault"
+Repository = "https://github.com/iaraya/secrets-vault"
+Issues = "https://github.com/iaraya/secrets-vault/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/secrets_vault"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
+ignore = ["S101", "B008", "S105", "S106", "UP042"]  # allow assert; FastAPI Depends; S105/S106 false positives on enum strings; UP042 StrEnum compat
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S105", "S106"]  # allow hardcoded passwords in tests
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+warn_unused_ignores = false
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q --strict-markers --cov=secrets_vault --cov-report=term-missing --cov-report=xml"
+asyncio_mode = "auto"
+markers = [
+    "unit: fast unit tests with no external dependencies",
+    "integration: tests that hit DB or external services",
+]
+
+[tool.coverage.run]
+source = ["src/secrets_vault"]
+omit = ["*/migrations/*", "*/__main__.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+]
